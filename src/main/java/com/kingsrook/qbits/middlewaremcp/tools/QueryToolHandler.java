@@ -26,6 +26,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
+import com.kingsrook.qqq.backend.core.actions.permissions.TablePermissionSubType;
 import com.kingsrook.qqq.backend.core.actions.tables.QueryAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QCriteriaOperator;
@@ -35,8 +42,6 @@ import com.kingsrook.qqq.backend.core.model.actions.tables.query.QQueryFilter;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QueryInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QueryOutput;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 
 
 /*******************************************************************************
@@ -65,6 +70,8 @@ public class QueryToolHandler extends AbstractQQQToolHandler
    @Override
    protected Object doExecute(Map<String, Object> arguments) throws QException
    {
+      TableAccess.checkTableOperationThrowing(qInstance, mcpMetaData, tableName, MCPOperation.QUERY);
+
       int limit = getIntArg(arguments, "limit", mcpMetaData.getDefaultQueryLimit());
       int skip  = getIntArg(arguments, "skip", 0);
 
@@ -80,6 +87,10 @@ public class QueryToolHandler extends AbstractQQQToolHandler
       queryInput.setFilter(filter);
       queryInput.setShouldGenerateDisplayValues(true);
       queryInput.setShouldTranslatePossibleValues(true);
+      queryInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
+
+      PermissionsHelper.checkTablePermissionThrowing(queryInput, TablePermissionSubType.READ);
+      PermissionsHelper.checkJoinedTableReadPermissions(queryInput, null, queryInput.getFilter());
 
       QueryOutput queryOutput = new QueryAction().execute(queryInput);
 

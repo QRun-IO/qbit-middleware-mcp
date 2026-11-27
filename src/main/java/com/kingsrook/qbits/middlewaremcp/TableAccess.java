@@ -22,9 +22,11 @@ package com.kingsrook.qbits.middlewaremcp;
 
 
 import java.util.Set;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
 import com.kingsrook.qbits.middlewaremcp.model.MCPTableMetaData;
 import com.kingsrook.qqq.backend.core.actions.metadata.MetaDataAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
+import com.kingsrook.qqq.backend.core.exceptions.QPermissionDeniedException;
 import com.kingsrook.qqq.backend.core.model.actions.metadata.MetaDataInput;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
 import com.kingsrook.qqq.backend.core.model.metadata.tables.QTableMetaData;
@@ -87,5 +89,80 @@ public final class TableAccess
    public static boolean isDiscoverable(QInstance qInstance, QMCPMetaData mcpMetaData, String tableName) throws QException
    {
       return isExposed(qInstance, mcpMetaData, tableName) && visibleToSession().contains(tableName);
+   }
+
+
+
+   /***************************************************************************
+    ** Effective MCP operations configured for the table.
+    ***************************************************************************/
+   public static Set<MCPOperation> effectiveOperations(QInstance qInstance, QMCPMetaData mcpMetaData, String tableName)
+   {
+      QTableMetaData table = qInstance.getTable(tableName);
+      if(table == null)
+      {
+         return Set.of();
+      }
+      MCPTableMetaData  supplemental = (MCPTableMetaData) table.getSupplementalMetaData(MCPTableMetaData.TYPE);
+      Set<MCPOperation> operations   = (supplemental != null && supplemental.getAllowedOperations() != null)
+         ? supplemental.getAllowedOperations()
+         : mcpMetaData.getDefaultTableOperations();
+      return operations == null ? Set.of() : operations;
+   }
+
+
+
+   /***************************************************************************
+    ** Whether the table is exposed and allows the requested MCP operation.
+    ***************************************************************************/
+   public static boolean isOperationAllowed(QInstance qInstance, QMCPMetaData mcpMetaData, String tableName, MCPOperation operation)
+   {
+      return isExposed(qInstance, mcpMetaData, tableName) && effectiveOperations(qInstance, mcpMetaData, tableName).contains(operation);
+   }
+
+
+
+   /***************************************************************************
+    ** Throw QPermissionDeniedException unless the table is exposed and allows
+    ** the requested MCP operation.
+    ***************************************************************************/
+   public static void checkTableOperationThrowing(QInstance qInstance, QMCPMetaData mcpMetaData, String tableName, MCPOperation operation) throws QPermissionDeniedException
+   {
+      if(!isExposed(qInstance, mcpMetaData, tableName))
+      {
+         throw new QPermissionDeniedException("Table is not exposed via MCP: " + tableName);
+      }
+      if(!effectiveOperations(qInstance, mcpMetaData, tableName).contains(operation))
+      {
+         throw new QPermissionDeniedException("Operation " + operation + " is not allowed on table: " + tableName);
+      }
+   }
+
+
+
+   /***************************************************************************
+    ** Whether the process is exposed by this server.
+    ***************************************************************************/
+   public static boolean isProcessExposed(QInstance qInstance, QMCPMetaData mcpMetaData, String processName)
+   {
+      if(qInstance.getProcess(processName) == null)
+      {
+         return false;
+      }
+      Set<String> exposed = mcpMetaData.getExposedProcessNames();
+      return exposed != null && exposed.contains(processName);
+   }
+
+
+
+   /***************************************************************************
+    ** Throw QPermissionDeniedException unless the process is exposed via MCP.
+    ***************************************************************************/
+   public static void checkProcessExposedThrowing(QInstance qInstance, QMCPMetaData mcpMetaData, String processName) throws QPermissionDeniedException
+   {
+      if(!isProcessExposed(qInstance, mcpMetaData, processName))
+      {
+         throw new QPermissionDeniedException("Process is not exposed via MCP: " + processName);
+      }
    }
 }

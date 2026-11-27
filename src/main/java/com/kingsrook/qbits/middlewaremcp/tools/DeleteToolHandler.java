@@ -25,13 +25,18 @@ import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
+import com.kingsrook.qqq.backend.core.actions.permissions.TablePermissionSubType;
 import com.kingsrook.qqq.backend.core.actions.tables.DeleteAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.delete.DeleteInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.delete.DeleteOutput;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 
 
 /*******************************************************************************
@@ -61,6 +66,8 @@ public class DeleteToolHandler extends AbstractQQQToolHandler
    @Override
    protected Object doExecute(Map<String, Object> arguments) throws QException
    {
+      TableAccess.checkTableOperationThrowing(qInstance, mcpMetaData, tableName, MCPOperation.DELETE);
+
       Object idArg = arguments.get("id");
       if(idArg == null)
       {
@@ -72,6 +79,9 @@ public class DeleteToolHandler extends AbstractQQQToolHandler
       DeleteInput deleteInput = new DeleteInput();
       deleteInput.setTableName(tableName);
       deleteInput.setPrimaryKeys(List.of(primaryKey));
+      deleteInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
+
+      PermissionsHelper.checkTablePermissionThrowing(deleteInput, TablePermissionSubType.DELETE);
 
       DeleteOutput deleteOutput = new DeleteAction().execute(deleteInput);
 

@@ -23,14 +23,19 @@ package com.kingsrook.qbits.middlewaremcp.tools;
 
 import java.io.Serializable;
 import java.util.Map;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
+import com.kingsrook.qqq.backend.core.actions.permissions.TablePermissionSubType;
 import com.kingsrook.qqq.backend.core.actions.tables.GetAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.get.GetInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.get.GetOutput;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 
 
 /*******************************************************************************
@@ -59,6 +64,8 @@ public class GetToolHandler extends AbstractQQQToolHandler
    @Override
    protected Object doExecute(Map<String, Object> arguments) throws QException
    {
+      TableAccess.checkTableOperationThrowing(qInstance, mcpMetaData, tableName, MCPOperation.GET);
+
       Object primaryKey = arguments.get("id");
       if(primaryKey == null)
       {
@@ -70,6 +77,9 @@ public class GetToolHandler extends AbstractQQQToolHandler
       getInput.setPrimaryKey((Serializable) primaryKey);
       getInput.setShouldGenerateDisplayValues(true);
       getInput.setShouldTranslatePossibleValues(true);
+      getInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
+
+      PermissionsHelper.checkTablePermissionThrowing(getInput, TablePermissionSubType.READ);
 
       GetOutput getOutput = new GetAction().execute(getInput);
       QRecord   record    = getOutput.getRecord();

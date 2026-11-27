@@ -24,13 +24,16 @@ package com.kingsrook.qbits.middlewaremcp.tools;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
 import com.kingsrook.qqq.backend.core.actions.processes.RunProcessAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessInput;
 import com.kingsrook.qqq.backend.core.model.actions.processes.RunProcessOutput;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 
 
 /*******************************************************************************
@@ -60,9 +63,12 @@ public class RunProcessToolHandler extends AbstractQQQToolHandler
    @Override
    protected Object doExecute(Map<String, Object> arguments) throws QException
    {
+      TableAccess.checkProcessExposedThrowing(qInstance, mcpMetaData, processName);
+
       RunProcessInput runProcessInput = new RunProcessInput();
       runProcessInput.setProcessName(processName);
       runProcessInput.setFrontendStepBehavior(RunProcessInput.FrontendStepBehavior.SKIP);
+      runProcessInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
 
       // Pass all arguments as process values
       for(Map.Entry<String, Object> entry : arguments.entrySet())
@@ -77,6 +83,8 @@ public class RunProcessToolHandler extends AbstractQQQToolHandler
             runProcessInput.addValue(entry.getKey(), String.valueOf(value));
          }
       }
+
+      PermissionsHelper.checkProcessPermissionThrowing(runProcessInput, processName, runProcessInput.getValues());
 
       RunProcessOutput runProcessOutput = new RunProcessAction().execute(runProcessInput);
 

@@ -22,6 +22,9 @@ package com.kingsrook.qbits.middlewaremcp.tools;
 
 
 import java.util.Map;
+import java.util.Set;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TestUtils;
 import com.kingsrook.qqq.backend.core.context.QContext;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.processes.RunBackendStepInput;
@@ -31,9 +34,6 @@ import com.kingsrook.qqq.backend.core.model.metadata.code.QCodeReference;
 import com.kingsrook.qqq.backend.core.model.metadata.code.QCodeType;
 import com.kingsrook.qqq.backend.core.model.metadata.processes.QBackendStepMetaData;
 import com.kingsrook.qqq.backend.core.model.metadata.processes.QProcessMetaData;
-import com.kingsrook.qqq.backend.core.model.session.QSession;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.TestUtils;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,7 +69,8 @@ class RunProcessToolHandlerTest
             .withName("step1")
             .withCode(new QCodeReference(EchoBackendStep.class.getName(), QCodeType.JAVA))));
 
-      mcpMetaData = TestUtils.defineMCPMetaData();
+      mcpMetaData = TestUtils.defineMCPMetaData()
+         .withExposedProcessNames(Set.of(PROCESS_NAME));
    }
 
 
