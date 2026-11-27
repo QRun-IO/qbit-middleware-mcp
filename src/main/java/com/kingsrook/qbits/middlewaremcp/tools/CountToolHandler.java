@@ -23,14 +23,19 @@ package com.kingsrook.qbits.middlewaremcp.tools;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
+import com.kingsrook.qqq.backend.core.actions.permissions.TablePermissionSubType;
 import com.kingsrook.qqq.backend.core.actions.tables.CountAction;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
 import com.kingsrook.qqq.backend.core.model.actions.tables.count.CountInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.count.CountOutput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.query.QQueryFilter;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 
 
 /*******************************************************************************
@@ -59,11 +64,17 @@ public class CountToolHandler extends AbstractQQQToolHandler
    @Override
    protected Object doExecute(Map<String, Object> arguments) throws QException
    {
+      TableAccess.checkTableOperationThrowing(qInstance, mcpMetaData, tableName, MCPOperation.COUNT);
+
       QQueryFilter filter = QueryToolHandler.buildFilter(arguments);
 
       CountInput countInput = new CountInput();
       countInput.setTableName(tableName);
       countInput.setFilter(filter);
+      countInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
+
+      PermissionsHelper.checkTablePermissionThrowing(countInput, TablePermissionSubType.READ);
+      PermissionsHelper.checkJoinedTableReadPermissions(countInput, null, countInput.getFilter());
 
       CountOutput countOutput = new CountAction().execute(countInput);
 

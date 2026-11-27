@@ -25,16 +25,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
+import com.kingsrook.qbits.middlewaremcp.TableAccess;
+import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
+import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionEnforcement;
+import com.kingsrook.qqq.backend.core.actions.permissions.PermissionsHelper;
+import com.kingsrook.qqq.backend.core.actions.permissions.TablePermissionSubType;
 import com.kingsrook.qqq.backend.core.actions.tables.GetAction;
 import com.kingsrook.qqq.backend.core.context.QContext;
 import com.kingsrook.qqq.backend.core.exceptions.QException;
+import com.kingsrook.qqq.backend.core.exceptions.QPermissionDeniedException;
 import com.kingsrook.qqq.backend.core.logging.QLogger;
 import com.kingsrook.qqq.backend.core.model.actions.tables.get.GetInput;
 import com.kingsrook.qqq.backend.core.model.actions.tables.get.GetOutput;
 import com.kingsrook.qqq.backend.core.model.data.QRecord;
 import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
-import com.kingsrook.qbits.middlewaremcp.QMCPMetaData;
-import com.kingsrook.qbits.middlewaremcp.session.MCPSessionProviderInterface;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 
@@ -89,11 +95,24 @@ public class RecordResourceHandler
          QContext.init(qInstance, sessionProvider.createSession(exchange));
          try
          {
+            if(!TableAccess.isExposed(qInstance, mcpMetaData, tableName))
+            {
+               String errorJson = OBJECT_MAPPER.writeValueAsString(Map.of("error", "Table not found: " + tableName));
+               return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", errorJson)));
+            }
+            if(!TableAccess.isOperationAllowed(qInstance, mcpMetaData, tableName, MCPOperation.GET))
+            {
+               String errorJson = OBJECT_MAPPER.writeValueAsString(Map.of("error", "Permission denied: Operation GET is not allowed on table: " + tableName));
+               return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", errorJson)));
+            }
+
             GetInput getInput = new GetInput();
             getInput.setTableName(tableName);
             getInput.setPrimaryKey(id);
             getInput.setShouldGenerateDisplayValues(true);
             getInput.setShouldTranslatePossibleValues(true);
+            getInput.setPermissionEnforcement(PermissionEnforcement.ENFORCE);
+            PermissionsHelper.checkTablePermissionThrowing(getInput, TablePermissionSubType.READ);
 
             GetOutput getOutput = new GetAction().execute(getInput);
             QRecord   record    = getOutput.getRecord();
@@ -135,11 +154,32 @@ public class RecordResourceHandler
             QContext.clear();
          }
       }
+      catch(QPermissionDeniedException e)
+      {
+         return errorResult(uri, "Permission denied: " + e.getMessage());
+      }
       catch(QException | com.fasterxml.jackson.core.JsonProcessingException e)
       {
          LOG.error("Error handling record resource", e);
-         String errorJson = "{\"error\": \"" + e.getMessage() + "\"}";
+         return errorResult(uri, e.getMessage());
+      }
+   }
+
+
+
+   /*******************************************************************************
+    ** Serialize a JSON error payload safely.
+    *******************************************************************************/
+   private McpSchema.ReadResourceResult errorResult(String uri, String message)
+   {
+      try
+      {
+         String errorJson = OBJECT_MAPPER.writeValueAsString(Map.of("error", message == null ? "Unknown error" : message));
          return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", errorJson)));
+      }
+      catch(com.fasterxml.jackson.core.JsonProcessingException e)
+      {
+         return new McpSchema.ReadResourceResult(List.of(new McpSchema.TextResourceContents(uri, "application/json", "{\"error\": \"Error handling record resource\"}")));
       }
    }
 
