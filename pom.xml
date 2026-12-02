@@ -65,7 +65,7 @@
 
    <properties>
       <qqq.version>4.1.0-RC.40</qqq.version> <!-- feeds qbit-build-parent's qqq-bom-pom import -->
-      <revision>0.1.0-SNAPSHOT</revision>
+      <revision>0.1.0-RC.2</revision>
       <mcp.sdk.version>0.12.0</mcp.sdk.version>
       <maven.compiler.release>21</maven.compiler.release>
       <!-- jacoco sets argLine; the empty default keeps the UTC argLine below valid when jacoco is not active -->
