@@ -24,7 +24,7 @@
    <parent>
       <groupId>com.kingsrook</groupId>
       <artifactId>qbit-build-parent</artifactId>
-      <version>2.3.0-RC.1</version>
+      <version>3.0.0-RC.1</version>
    </parent>
 
    <groupId>com.kingsrook.qbits</groupId>
@@ -34,7 +34,7 @@
 
    <name>QBit Middleware MCP</name>
    <description>Model Context Protocol (MCP) middleware for the QQQ framework. Exposes QQQ-backed applications as MCP servers for AI assistants.</description>
-   <url>https://github.com/Kingsrook/qbit-middleware-mcp</url>
+   <url>https://git.kof22.com/QRun-IO/qbit-middleware-mcp</url>
 
    <modelVersion>4.0.0</modelVersion>
 
@@ -57,34 +57,22 @@
    </developers>
 
    <scm>
-      <connection>scm:git:git://github.com/Kingsrook/qbit-middleware-mcp.git</connection>
-      <developerConnection>scm:git:ssh://github.com:Kingsrook/qbit-middleware-mcp.git</developerConnection>
-      <url>https://github.com/Kingsrook/qbit-middleware-mcp</url>
+      <connection>scm:git:https://git.kof22.com/QRun-IO/qbit-middleware-mcp.git</connection>
+      <developerConnection>scm:git:ssh://git@git.kof22.com:22/QRun-IO/qbit-middleware-mcp.git</developerConnection>
+      <url>https://git.kof22.com/QRun-IO/qbit-middleware-mcp</url>
       <tag>HEAD</tag>
    </scm>
 
    <properties>
-      <qqq.version>4.1.0-RC.40</qqq.version> <!-- feeds qbit-build-parent's qqq-bom-pom import -->
-      <revision>0.1.0-SNAPSHOT</revision>
+      <qbit.guardrails.strictUiApiRoutes>true</qbit.guardrails.strictUiApiRoutes>
+      <jacoco.version>0.8.15</jacoco.version>
+      <revision>0.1.0-RC.4</revision>
       <mcp.sdk.version>0.12.0</mcp.sdk.version>
       <maven.compiler.release>21</maven.compiler.release>
       <!-- jacoco sets argLine; the empty default keeps the UTC argLine below valid when jacoco is not active -->
       <argLine></argLine>
    </properties>
 
-   <dependencyManagement>
-      <dependencies>
-         <dependency>
-            <groupId>com.kingsrook.qqq</groupId>
-            <artifactId>qqq-bom-pom</artifactId>
-            <!-- Published QQQ 4.1 core (Central JAR/POM): the one BOM version shared by the four app-QBit patches. Needs the QQQ 4.1 family
-                 (bearer-principal filter, table access); see the handoff for the compile evidence. -->
-            <version>4.1.0-RC.40</version>
-            <type>pom</type>
-            <scope>import</scope>
-         </dependency>
-      </dependencies>
-   </dependencyManagement>
 
    <dependencies>
       <dependency>
@@ -166,11 +154,47 @@
          <plugin>
             <groupId>org.jacoco</groupId>
             <artifactId>jacoco-maven-plugin</artifactId>
-            <configuration>
-               <excludes>
-                  <exclude>com/kingsrook/qbits/middlewaremcp/model/**/*.class</exclude>
-               </excludes>
-            </configuration>
+            <version>${jacoco.version}</version>
+            <executions>
+               <execution>
+                  <id>prepare-agent</id>
+                  <goals>
+                     <goal>prepare-agent</goal>
+                  </goals>
+               </execution>
+               <execution>
+                  <id>report</id>
+                  <phase>verify</phase>
+                  <goals>
+                     <goal>report</goal>
+                  </goals>
+               </execution>
+               <execution>
+                  <id>check</id>
+                  <goals>
+                     <goal>check</goal>
+                  </goals>
+                  <configuration>
+                     <rules>
+                        <rule>
+                           <element>BUNDLE</element>
+                           <limits>
+                              <limit>
+                                 <counter>INSTRUCTION</counter>
+                                 <value>COVEREDRATIO</value>
+                                 <minimum>0.70</minimum>
+                              </limit>
+                              <limit>
+                                 <counter>CLASS</counter>
+                                 <value>COVEREDRATIO</value>
+                                 <minimum>0.90</minimum>
+                              </limit>
+                           </limits>
+                        </rule>
+                     </rules>
+                  </configuration>
+               </execution>
+            </executions>
          </plugin>
       </plugins>
    </build>
