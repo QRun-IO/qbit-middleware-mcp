@@ -1,4 +1,9 @@
 /*
+ * Copyright (c) 2021-2024 Kingsrook, LLC
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * QQQ - Low-code Application Framework for Engineers.
  * Copyright (C) 2021-2024.  Kingsrook, LLC
  * 651 N Broad St Ste 205 # 6917 | Middletown DE 19709 | United States
@@ -21,11 +26,14 @@
 package com.kingsrook.qbits.middlewaremcp;
 
 
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.EnumSet;
 import java.util.Set;
-import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kingsrook.qbits.middlewaremcp.model.MCPOperation;
 import com.kingsrook.qbits.middlewaremcp.session.AnonymousMCPSessionProvider;
+import com.kingsrook.qqq.backend.core.model.metadata.QInstance;
 import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
 import org.junit.jupiter.api.Test;
@@ -49,7 +57,7 @@ class QMCPServerTest
       QInstance    qInstance   = TestUtils.defineInstance();
       QMCPMetaData mcpMetaData = TestUtils.defineMCPMetaData();
 
-      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, new StdioServerTransportProvider());
+      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, testTransport());
       assertThat(server).isNotNull();
       server.close();
    }
@@ -69,7 +77,7 @@ class QMCPServerTest
          .withExposedTableNames(Set.of(TestUtils.TABLE_PERSON))
          .withDefaultTableOperations(EnumSet.of(MCPOperation.QUERY, MCPOperation.COUNT, MCPOperation.GET));
 
-      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, new StdioServerTransportProvider());
+      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, testTransport());
       assertThat(server).isNotNull();
       server.close();
    }
@@ -86,7 +94,7 @@ class QMCPServerTest
       QMCPMetaData mcpMetaData = new QMCPMetaData();
       // No sessionProvider set
 
-      assertThatThrownBy(() -> QMCPServer.build(qInstance, mcpMetaData, new StdioServerTransportProvider()))
+      assertThatThrownBy(() -> QMCPServer.build(qInstance, mcpMetaData, testTransport()))
          .isInstanceOf(IllegalArgumentException.class)
          .hasMessageContaining("sessionProvider");
    }
@@ -107,9 +115,18 @@ class QMCPServerTest
       assertThat(mcpMetaData.getServerName()).isEqualTo("my-test-app");
       assertThat(mcpMetaData.getServerVersion()).isEqualTo("2.0.0");
 
-      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, new StdioServerTransportProvider());
+      McpSyncServer server = QMCPServer.build(qInstance, mcpMetaData, testTransport());
       assertThat(server).isNotNull();
       server.close();
    }
 
+
+
+   /***************************************************************************
+    ** Keep MCP readers off the standard input channel used by the test runner.
+    ***************************************************************************/
+   private static StdioServerTransportProvider testTransport()
+   {
+      return (new StdioServerTransportProvider(new ObjectMapper(), InputStream.nullInputStream(), OutputStream.nullOutputStream()));
+   }
 }
